@@ -68,6 +68,27 @@ def test_gate_error_is_depolarizing_with_matching_average_fidelity():
     assert 1 - 3 * (1 - v) / 4 == pytest.approx(f2)
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "factor"),
+    [
+        ("ms_overrotation_rad", 0.1, "ms_overrotation"),
+        ("t1_seconds", 0.05, "amplitude_damping"),
+        ("crosstalk_error", 0.01, "crosstalk"),
+    ],
+)
+def test_each_error_source_is_counted_once(field, value, factor):
+    clean = {
+        "two_qubit_gate_fidelity": 1,
+        "single_qubit_gate_fidelity": 1,
+        "spam_error": 0,
+        "heating_error_per_link": 0,
+        "t2_seconds": 1e12,
+        "t1_seconds": 1e12,
+    }
+    p = TrappedIonParams(**(clean | {field: value}))
+    assert p.visibility() == pytest.approx(p.visibility_budget()[factor])
+
+
 def test_presets_are_ordered_and_valid():
     v = {k: p.visibility() for k, p in PRESETS.items()}
     assert v["state_of_the_art_2025"] > v["prototype"] > v["conservative"] > 0.7
