@@ -15,3 +15,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - PKI quantum-risk scoring (`arbiter.pki_risk_scoring`): X.509 parsing, Shor resource estimates and Mosca's inequality.
 - FastAPI service, React dashboard, demo notebook, attack-sweep example.
 - CI (lint, tests on Python 3.10–3.13 and Windows, notebook execution, frontend build).
+
+### Fixed
+- Unknown-visibility mode (`v_min`/`v_max`) no longer rejects honest sessions. The honest-session model inverted the `chsh11` cell, and used the `prf` signature mismatch rate for the `qds` protocol. Visibility estimates were biased by the same errors.
