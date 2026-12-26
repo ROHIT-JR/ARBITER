@@ -306,14 +306,25 @@ def expected_chsh(h: Hypothesis, theta: float, params: ChannelParams, protocol: 
 def _legit_cell_probabilities(v: float, protocol: str = "prf") -> np.ndarray:
     """Per-cell outcome-1 probabilities under H0 (legitimate) for given visibility v.
 
-    Cells: 0=signature, 1=freshness, 2=chsh00, 3=chsh01, 4=chsh10, 5=chsh11
-    - signature, freshness: p = (1-v)/2
-    - CHSH (setting a,b with sign s): p = (1 - s*v/sqrt(2))/2
+    A Werner pair is affine in ``v`` and so is every Born probability computed
+    from it, so interpolating between ``v = 0`` and ``v = 1`` is exact. Going
+    through ``_attack_cell_probs`` keeps the outcome convention in one place:
+
+    - signature: (1-v)/2 for ``prf``, (1-v)/4 for ``qds`` (USE)
+    - freshness: (1-v)/2
+    - CHSH: (1 - v/sqrt(2))/2 in all four cells, because the recorded bit is
+      already relative to the sign of the ideal correlation
     """
-    sqrt2 = np.sqrt(2)
-    p_sf = (1 - v) / 2
-    p_chsh = (1 - CHSH_SIGNS * v / sqrt2) / 2
-    return np.array([p_sf, p_sf, *p_chsh])
+    p_noise, slope = _legit_cell_line(protocol)
+    return p_noise + v * slope
+
+
+def _legit_cell_line(protocol: str) -> tuple[np.ndarray, np.ndarray]:
+    """Intercept and slope in ``v`` of the honest per-cell probabilities."""
+    p_noise, p_ideal = (
+        np.array(_attack_cell_probs(Hypothesis.LEGITIMATE, ChannelParams(visibility=v), protocol)) for v in (0.0, 1.0)
+    )
+    return p_noise, p_ideal - p_noise
 
 
 def _neg_log_likelihood(v: float, n: np.ndarray, k: np.ndarray, protocol: str = "prf") -> float:
@@ -335,8 +346,7 @@ def estimate_visibility(
     Maximizes the joint log-likelihood over all 6 cells:
     ℓ(v) = Σᵢ [kᵢ log pᵢ(v) + (nᵢ - kᵢ) log(1 - pᵢ(v))]
 
-    where p₀(v) = p₁(v) = (1-v)/2 (signature, freshness)
-    and pᵢ(v) = (1 - sᵢ v/√2)/2 for CHSH cells (i=2,3,4,5).
+    where pᵢ(v) are the honest probabilities from ``_legit_cell_probabilities``.
 
     Returns v in [0.5, 1.0] clipped. Falls back to params.visibility if optimization fails.
     """
@@ -374,12 +384,13 @@ def estimate_visibility(
     except Exception:
         pass
 
-    # Fallback: Newton step from v0
+    # Fallback: Fisher scoring from v0
+    _, slope = _legit_cell_line(protocol)
     for _ in range(10):
         p = _legit_cell_probabilities(v0, protocol)
         p = np.clip(p, 1e-15, 1 - 1e-15)
-        score = np.sum((k / p - (n - k) / (1 - p)) * np.gradient(p, 1e-6))
-        fisher = np.sum(n / (p * (1 - p)) * (np.gradient(p, 1e-6)) ** 2)
+        score = np.sum((k / p - (n - k) / (1 - p)) * slope)
+        fisher = np.sum(n / (p * (1 - p)) * slope**2)
         if fisher > 0:
             v_new = v0 + score / fisher
             if abs(v_new - v0) < 1e-8:

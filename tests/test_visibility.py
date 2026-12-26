@@ -9,6 +9,7 @@ from arbiter.qds_simulation.model import (
     ChannelParams,
     Hypothesis,
     _legit_cell_probabilities,
+    cell_probabilities,
     estimate_visibility,
     visibility_ci,
 )
@@ -26,10 +27,40 @@ def test_legit_cell_probabilities():
     # signature, freshness: p = (1-v)/2 = 0.04
     assert abs(p[0] - 0.04) < 1e-10
     assert abs(p[1] - 0.04) < 1e-10
-    # CHSH cells
-    sqrt2 = np.sqrt(2)
-    expected_chsh = (1 - np.array([1, 1, 1, -1]) * 0.92 / sqrt2) / 2
-    np.testing.assert_allclose(p[2:], expected_chsh, rtol=1e-10)
+    # CHSH: the outcome bit is relative to the ideal sign, so all four agree
+    np.testing.assert_allclose(p[2:], (1 - 0.92 / np.sqrt(2)) / 2, rtol=1e-10)
+
+
+@pytest.mark.parametrize("protocol", ["prf", "qds"])
+@pytest.mark.parametrize("v", [0.5, 0.88, 0.92, 1.0])
+def test_legit_cell_probabilities_match_born_rule(protocol, v):
+    """The visibility curve must equal the density-matrix model in every cell."""
+    expected = cell_probabilities(Hypothesis.LEGITIMATE, 0.0, ChannelParams(visibility=v), protocol)
+    np.testing.assert_allclose(_legit_cell_probabilities(v, protocol), expected, atol=1e-12)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("protocol", ["prf", "qds"])
+def test_legit_cell_probabilities_match_qiskit(protocol):
+    """Pin the recorded-outcome convention to the circuits, not only the model."""
+    config = SessionConfig(n_rounds=20000, protocol=protocol)
+    n, k = simulate_session(Hypothesis.LEGITIMATE, 0.0, config, seed=0, backend="qiskit").counts()
+    p = _legit_cell_probabilities(config.params.visibility, protocol)
+    z = (k - n * p) / np.sqrt(n * p * (1 - p))
+    assert np.abs(z).max() < 4.5
+
+
+def test_estimate_visibility_fallback_matches_optimizer(monkeypatch):
+    """The scipy-free fallback must reach the same maximum-likelihood estimate."""
+    n = np.full(6, 200)
+    k = np.array([15, 11, 40, 36, 33, 41])
+    expected = estimate_visibility(n, k)
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("optimizer unavailable")
+
+    monkeypatch.setattr("scipy.optimize.minimize_scalar", unavailable)
+    assert estimate_visibility(n, k) == pytest.approx(expected, abs=1e-5)
 
 
 def test_estimate_visibility_known_v():
@@ -130,13 +161,6 @@ def test_unified_detector_v_hat():
     assert verdict.v_design == 0.92
 
 
-@pytest.mark.xfail(
-    reason="Blocked on pre-existing CHSH sign-handling bug in "
-    "model.py::_attack_cell_probs (chsh11 cell) — see Issue #24 'External gates'. "
-    "Nuisance-parameter threshold calibration returns 0.0 until that's fixed, "
-    "which over-rejects legitimate sessions. Tracked separately from this PR.",
-    strict=True,
-)
 def test_unified_detector_nuisance_parameter():
     """Test detector with visibility as nuisance parameter."""
     detector = UnifiedDetector(
@@ -150,7 +174,7 @@ def test_unified_detector_nuisance_parameter():
         params=ChannelParams(visibility=0.88),  # True visibility
         drift=DriftConfig(type="static_offset", true_visibility=0.88),
     )
-    t = simulate_session(Hypothesis.LEGITIMATE, 0.0, config, backend="analytic")
+    t = simulate_session(Hypothesis.LEGITIMATE, 0.0, config, seed=0, backend="analytic")
 
     verdict = detector.evaluate(t)
     # Should report v_hat close to true visibility
@@ -160,13 +184,6 @@ def test_unified_detector_nuisance_parameter():
     assert not verdict.rejected
 
 
-@pytest.mark.xfail(
-    reason="Blocked on pre-existing CHSH sign-handling bug in "
-    "model.py::_attack_cell_probs (chsh11 cell) — see Issue #24 'External gates'. "
-    "MC threshold calibration returns 0.0 (negative GLR), so FAR is ~0.97 instead "
-    "of <=0.01. Tracked separately from this PR.",
-    strict=True,
-)
 def test_far_control_under_drift():
     """Test that FAR ≤ alpha under drift when using nuisance parameter mode."""
     detector = UnifiedDetector(
@@ -192,6 +209,18 @@ def test_far_control_under_drift():
     # FAR should be ≤ alpha (0.01) with high probability
     # With 200 trials, expected false alarms ≤ 2
     assert false_alarms <= 5, f"FAR {far:.3f} exceeds alpha=0.01 (false_alarms={false_alarms})"
+
+
+@pytest.mark.slow
+def test_far_control_under_drift_qds():
+    """The same false-alarm limit must hold for the QDS protocol's USE rounds."""
+    detector = UnifiedDetector(alpha=0.01, v_min=0.85, v_max=0.97, protocol="qds")
+    config = SessionConfig(n_rounds=200, params=ChannelParams(visibility=0.88), protocol="qds")
+    false_alarms = sum(
+        detector.evaluate(simulate_session(Hypothesis.LEGITIMATE, 0.0, config, seed=i, backend="analytic")).rejected
+        for i in range(200)
+    )
+    assert false_alarms <= 5
 
 
 def test_detector_without_nuisance_fails_under_drift():
@@ -245,13 +274,6 @@ def test_attack_power_preserved():
     assert power_fixed - power_nuisance < 0.05, f"Power drop too large: {power_fixed:.2f} vs {power_nuisance:.2f}"
 
 
-@pytest.mark.xfail(
-    reason="Blocked on pre-existing CHSH sign-handling bug in "
-    "model.py::_attack_cell_probs (chsh11 cell) — see Issue #24 'External gates'. "
-    "Median |v_hat - v_true| is ~0.032, over the 0.02 target, until that's fixed. "
-    "Tracked separately from this PR.",
-    strict=True,
-)
 def test_v_hat_accuracy():
     """Test that v_hat is within ±0.02 of true v for 1200-round sessions."""
     detector = UnifiedDetector(alpha=0.01)
