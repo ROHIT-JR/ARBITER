@@ -53,6 +53,7 @@ nav:
       - Math Derivations: math-derivations.md
       - PKI Risk Scoring: pki-risk-scoring.md
       - Ion Trap Noise Model: ion-trap-noise-model.md
+      - Running on a Real Device: hardware-run.md
   - API Reference: api-reference.md
   - Contributing: contributing.md
   - Demo Script: demo-script.md

@@ -20,7 +20,7 @@ hand-tuned. See ``docs/threat-model.md`` for the adversary definitions.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from functools import lru_cache
 
@@ -101,10 +101,16 @@ class ChannelParams:
                         2*sqrt(2)*visibility.
     storage_visibility  Extra depolarization a state suffers while an attacker
                         holds it in quantum memory for replay.
+    teleport_visibility Effective visibility of the teleportation channel when
+                        it is calibrated separately from CHSH. On a device the
+                        two round types use different gates and readouts, so
+                        one number does not describe both. ``None`` (default)
+                        means "same as ``visibility``".
     """
 
     visibility: float = 0.92
     storage_visibility: float = 0.85
+    teleport_visibility: float | None = None
 
 
 # --- teleportation --------------------------------------------------------
@@ -178,6 +184,8 @@ def received_state(h: Hypothesis, round_type: RoundType, label: PauliLabel, para
             sent = depolarize(honest, params.storage_visibility)
     else:
         sent = honest
+    if params.teleport_visibility is not None:
+        params = replace(params, visibility=params.teleport_visibility)
     return teleport(sent, resource_state(h, params))
 
 

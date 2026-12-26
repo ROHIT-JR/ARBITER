@@ -32,9 +32,11 @@ dependencies = [
 [project.optional-dependencies]
 api = []
 sdp = ["cvxpy>=1.4"]
+# 0.52 is the first release whose top-level Sampler is the client-side one; it needs Python 3.11.
+hardware = ["qiskit-ibm-runtime>=0.52; python_version >= '3.11'"]
 pki = ["cryptography>=42"]
 notebooks = ["jupyter>=1", "matplotlib>=3.8", "pandas>=2"]
-dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "ruff>=0.6", "nbclient>=0.10", "nbformat>=5.10", "ipykernel>=6", "matplotlib>=3.8", "pandas>=2", "arbiter-qds[api,sdp,pki]"]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "ruff>=0.6", "nbclient>=0.10", "nbformat>=5.10", "ipykernel>=6", "matplotlib>=3.8", "pandas>=2", "arbiter-qds[api,sdp,pki,hardware]"]
 
 [project.urls]
 Repository = "https://github.com/ROHIT-JR/ARBITER"
@@ -60,6 +62,7 @@ source = ["arbiter"]
 # runtimes rather than the property-testable core.
 omit = [
     "src/arbiter/api/*",
+    "src/arbiter/backends/ibm.py",
     "src/arbiter/cli.py",
     "src/arbiter/demo.py",
     "src/arbiter/pipeline.py",

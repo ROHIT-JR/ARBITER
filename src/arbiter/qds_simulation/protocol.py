@@ -1,11 +1,15 @@
 """Session-level simulation: QDS key distribution, messaging and sampling.
 
-Two interchangeable backends produce identical transcript formats:
+Interchangeable backends produce identical transcript formats:
 
 * ``"analytic"`` samples each round from the Born-rule probabilities of the
   density-matrix model (fast; used for threshold calibration and sweeps).
 * ``"qiskit"`` builds and runs the actual Aer circuits for every round, with
   the attack realised as circuit operations (the "physical" demo path).
+* ``"qiskit-deferred"`` does the same with the deferred-measurement circuits,
+  which need no classical feed-forward.
+* ``"hardware"`` sends the circuits to an IBM Quantum device
+  (:mod:`arbiter.backends`).
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ import numpy as np
 from qiskit import transpile
 from qiskit_aer import AerSimulator
 
-from arbiter.qds_simulation.circuits import ChshSpec, TeleportSpec, UseSpec, chsh_circuit, teleport_circuit, use_circuit
+from arbiter.qds_simulation.circuits import ChshSpec, TeleportSpec, UseSpec, build_circuit, use_circuit
 from arbiter.qds_simulation.model import (
     ALL_OR_NOTHING,
     BB84_LABELS,
@@ -311,8 +315,70 @@ def simulate_session(
     """Simulate one session. ``seed`` makes it reproducible; it is mixed with the
     scenario so that different scenarios run under the same seed still get
     distinct QRNG nonces (identical calls do reproduce the same nonce, which
-    the verifier correctly treats as a resubmission)."""
+    the verifier correctly treats as a resubmission).
+
+    ``backend="qiskit-deferred"`` runs the feed-forward-free circuits on Aer.
+    ``backend="hardware"`` submits one job to IBM Quantum (this uses your
+    quantum-time allowance); see :mod:`arbiter.backends` for full runs."""
     config = config or SessionConfig()
+    if backend == "hardware":
+        from arbiter.backends.ibm import run_session
+
+        return run_session(hypothesis, theta, config, message, signer_key, seed)
+    if backend not in ("analytic", "qiskit", "qiskit-deferred"):
+        raise ValueError(f"unknown backend {backend!r}")
+    transcript, rtypes, settings, honest, rng = _plan_session(hypothesis, theta, config, message, signer_key, seed)
+    hypothesis = transcript.truth
+    transcript.backend = backend
+    cells, attacked, protocol, n = transcript.cells, transcript.attacked, transcript.protocol, config.n_rounds
+
+    if backend == "analytic":
+        # With drift, compute per-round probabilities using true visibility at each round
+        if config.drift is not None:
+            outcomes = np.zeros(n, dtype=np.int8)
+            for i in range(n):
+                v_true = _get_visibility_at_round(config, i)
+                params_i = ChannelParams(visibility=v_true, storage_visibility=config.params.storage_visibility)
+                legit_i = np.array(_attack_cell_probs(Hypothesis.LEGITIMATE, params_i, protocol))
+                attack_i = np.array(_attack_cell_probs(hypothesis, params_i, protocol))
+                p_i = attack_i[cells[i]] if attacked[i] else legit_i[cells[i]]
+                outcomes[i] = int(rng.random() < p_i)
+        else:
+            legit = np.array(_attack_cell_probs(Hypothesis.LEGITIMATE, config.params, protocol))
+            attack = np.array(_attack_cell_probs(hypothesis, config.params, protocol))
+            p = np.where(attacked, attack[cells], legit[cells])
+            outcomes = (rng.random(n) < p).astype(np.int8)
+    else:
+        deferred = backend == "qiskit-deferred"
+        # For qiskit backend with drift, we'd need per-round circuits with different noise.
+        # For now, fall back to analytic with drift warning, or use average visibility.
+        if config.drift is not None:
+            # Use average visibility for qiskit (approximation)
+            v_avg = np.mean([_get_visibility_at_round(config, i) for i in range(n)])
+            params_avg = ChannelParams(visibility=v_avg, storage_visibility=config.params.storage_visibility)
+            outcomes = _run_qiskit(hypothesis, rtypes, settings, honest, attacked, params_avg, rng, protocol, deferred)
+        else:
+            outcomes = _run_qiskit(
+                hypothesis, rtypes, settings, honest, attacked, config.params, rng, protocol, deferred
+            )
+
+    transcript.outcomes = outcomes
+    return transcript
+
+
+def _plan_session(
+    hypothesis: Hypothesis,
+    theta: float,
+    config: SessionConfig,
+    message: str,
+    signer_key: bytes,
+    seed: int | None,
+):
+    """Draw everything about a session except its measurement outcomes.
+
+    Returns ``(transcript, rtypes, settings, labels, rng)`` with the outcomes
+    still zero, so every backend plays the same schedule.
+    """
     protocol = _normalise_protocol(config.protocol)
     if config.periodic_attack_every is not None and config.periodic_attack_every < 1:
         raise ValueError("periodic_attack_every must be positive")
@@ -354,47 +420,19 @@ def simulate_session(
     fresh_labels = derive_labels(nonce, b"fresh", n)
     honest = np.where(rtypes == 0, sig_labels, fresh_labels)
 
-    if backend == "analytic":
-        # With drift, compute per-round probabilities using true visibility at each round
-        if config.drift is not None:
-            outcomes = np.zeros(n, dtype=np.int8)
-            for i in range(n):
-                v_true = _get_visibility_at_round(config, i)
-                params_i = ChannelParams(visibility=v_true, storage_visibility=config.params.storage_visibility)
-                legit_i = np.array(_attack_cell_probs(Hypothesis.LEGITIMATE, params_i, protocol))
-                attack_i = np.array(_attack_cell_probs(hypothesis, params_i, protocol))
-                p_i = attack_i[cells[i]] if attacked[i] else legit_i[cells[i]]
-                outcomes[i] = int(rng.random() < p_i)
-        else:
-            legit = np.array(_attack_cell_probs(Hypothesis.LEGITIMATE, config.params, protocol))
-            attack = np.array(_attack_cell_probs(hypothesis, config.params, protocol))
-            p = np.where(attacked, attack[cells], legit[cells])
-            outcomes = (rng.random(n) < p).astype(np.int8)
-    elif backend == "qiskit":
-        # For qiskit backend with drift, we'd need per-round circuits with different noise.
-        # For now, fall back to analytic with drift warning, or use average visibility.
-        if config.drift is not None:
-            # Use average visibility for qiskit (approximation)
-            v_avg = np.mean([_get_visibility_at_round(config, i) for i in range(n)])
-            params_avg = ChannelParams(visibility=v_avg, storage_visibility=config.params.storage_visibility)
-            outcomes = _run_qiskit(hypothesis, rtypes, settings, honest, attacked, params_avg, rng, protocol)
-        else:
-            outcomes = _run_qiskit(hypothesis, rtypes, settings, honest, attacked, config.params, rng, protocol)
-    else:
-        raise ValueError(f"unknown backend {backend!r}")
-
-    return Transcript(
+    transcript = Transcript(
         session_id=str(uuid.UUID(bytes=qrng.token_bytes(16), version=4)),
         message=message,
         nonce=nonce.hex(),
         cells=cells,
-        outcomes=outcomes,
+        outcomes=np.zeros(n, dtype=np.int8),
         truth=hypothesis,
         theta=theta,
         attacked=attacked,
-        backend=backend,
+        backend="planned",
         protocol=protocol,
     )
+    return transcript, rtypes, settings, honest, rng
 
 
 def _round_spec(
@@ -424,7 +462,8 @@ def _round_spec(
     return TeleportSpec(sent, honest, v, pre_noise, intercept, h is Hypothesis.IMPERSONATION)
 
 
-def _run_qiskit(h, rtypes, settings, labels, attacked, params, rng, protocol: str = "prf") -> np.ndarray:
+def _group_specs(h, rtypes, settings, labels, attacked, params, rng, protocol: str = "prf") -> dict:
+    """Map each distinct round specification to the rounds that use it, in order."""
     groups: dict[object, list[int]] = defaultdict(list)
     for i in range(len(rtypes)):
         if protocol == "qds" and ROUND_TYPES[rtypes[i]] is RoundType.SIGNATURE:
@@ -439,19 +478,26 @@ def _run_qiskit(h, rtypes, settings, labels, attacked, params, rng, protocol: st
         else:
             spec = _round_spec(h, rtypes[i], settings[i], labels[i], attacked[i], params, rng)
         groups[spec].append(i)
+    return groups
 
+
+def decode_shot(spec: ChshSpec | TeleportSpec, shot: str) -> int:
+    """Outcome bit of one shot; registers appear in reverse order of ``qc.cregs``."""
+    last = shot.split()[0]
+    if isinstance(spec, ChshSpec):
+        parity = int(last[0]) ^ int(last[1])  # bits written as "b a"
+        sign = CHSH_SIGNS[CHSH_SETTINGS.index((spec.a, spec.b))]
+        return parity if sign == 1 else 1 - parity
+    return int(int(last) != spec.verify.bit)
+
+
+def _run_qiskit(
+    h, rtypes, settings, labels, attacked, params, rng, protocol: str = "prf", deferred: bool = False
+) -> np.ndarray:
+    groups = _group_specs(h, rtypes, settings, labels, attacked, params, rng, protocol)
     specs = list(groups)
-    circuits = []
-    for spec in specs:
-        if isinstance(spec, ChshSpec):
-            circuits.append(chsh_circuit(spec))
-        elif isinstance(spec, UseSpec):
-            circuits.append(use_circuit(spec))
-        else:
-            circuits.append(teleport_circuit(spec))
-
     sim = AerSimulator()
-    circuits = transpile(circuits, sim, num_processes=1)
+    circuits = transpile([build_circuit(spec, deferred) for spec in specs], sim, num_processes=1)
     max_shots = max(len(idx) for idx in groups.values())
     # Aer derives a different experiment seed for every circuit in a batched
     # job. Supplying one fresh job seed therefore stays reproducible without
@@ -468,20 +514,13 @@ def _run_qiskit(h, rtypes, settings, labels, attacked, params, rng, protocol: st
         idx = groups[spec]
         memory = result.get_memory(circuit_index)[: len(idx)]
         for i, shot in zip(idx, memory, strict=True):
-            regs = shot.split()  # registers appear in reverse order of qc.cregs
-            if isinstance(spec, ChshSpec):
-                ab = regs[0]  # last register, bits written as "b a"
-                parity = int(ab[0]) ^ int(ab[1])
-                sign = CHSH_SIGNS[CHSH_SETTINGS.index((spec.a, spec.b))]
-                outcomes[i] = parity if sign == 1 else 1 - parity
-            elif isinstance(spec, UseSpec):
-                eliminated = use_eliminated_label(spec.elimination_basis, int(regs[0]))
+            if isinstance(spec, UseSpec):
+                eliminated = use_eliminated_label(spec.elimination_basis, int(shot.split()[0]))
                 if attacked[i] and h in (Hypothesis.FORGERY, Hypothesis.REPLAY, Hypothesis.IMPERSONATION):
                     revealed = BB84_LABELS[int(rng.integers(len(BB84_LABELS)))]
                 else:
                     revealed = spec.sent
                 outcomes[i] = int(eliminated == revealed)
             else:
-                got = int(regs[0])
-                outcomes[i] = int(got != spec.verify.bit)
+                outcomes[i] = decode_shot(spec, shot)
     return outcomes

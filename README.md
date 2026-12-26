@@ -110,6 +110,10 @@ python examples/attack_sweep.py          # the tables above
 uvicorn --factory arbiter.api.app:create_app --port 8000   # API; open http://127.0.0.1:8000/docs
 ```
 
+## Real hardware
+
+There are no hardware results yet. `python examples/hardware_run.py --rehearse` plays all five scenarios on a *simulated* IBM device, `--submit` runs them on a real one with your own IBM Quantum account, and `--replay-from <file>` evaluates a saved run without an account. See [docs/hardware-run.md](docs/hardware-run.md).
+
 ## Test coverage
 
 CI enforces at least 90% line coverage for the deterministic protocol and
@@ -204,6 +208,7 @@ field (`k`) is a reproducible simulation fixture that attacks rounds
 src/arbiter/
   quantum/            states, channels, trace distance, Helstrom, quantum Chernoff, min-error POVM SDP
   qds_simulation/     physical model, Qiskit circuits, session simulator
+  backends/           device runs: planning, raw-shot files, replay, IBM Quantum adapter
   detection/          unified GLRT, temporal burst/spectral tests, fixed-threshold baseline, sequential e-process, CHSH, freshness, bounds
   audit_ledger/       hash chain + ML-DSA-65 + Merkle-Lamport
   noise/              trapped-ion error budget → channel parameters
@@ -221,7 +226,7 @@ tests/                per-attack fixtures, circuit/model agreement, false-alarm 
 
 ## Honest scope
 
-- **Simulation only.** On Aer, the QRNG and the quantum channel are models. The circuits are hardware-ready, but nothing has been run on a device yet.
+- **Simulation only.** On Aer, the QRNG and the quantum channel are models. The circuits are hardware-ready and [the run is prepared](docs/hardware-run.md), but nothing has been run on a device yet.
 - **"Optimal" means optimal relative to the model** in [docs/threat-model.md](docs/threat-model.md). That covers i.i.d. individual/collective attacks with a known legitimate visibility. Detector blinding, PNS, Trojan-horse and side-channel attacks are out of scope, and the threat model names them.
 - **Partial impersonation is indistinguishable from channel manipulation.** Both are depolarizing, and no detector could separate them with these observables. Impersonation is therefore modelled as all-or-nothing.
 - **The trapped-ion model is a twirled Pauli error budget.** It does not capture coherent or correlated errors. See [docs/ion-trap-noise-model.md](docs/ion-trap-noise-model.md).

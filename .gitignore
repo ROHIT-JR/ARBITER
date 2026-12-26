@@ -217,6 +217,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Submitted hardware jobs whose results have not been fetched yet
+data/hardware/pending_*.json
+
 # ARBITER runtime state (ledger keys, ledger)
 .arbiter/
 .arbiter-demo/

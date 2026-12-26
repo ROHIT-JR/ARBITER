@@ -42,4 +42,4 @@
 |---|---|
 | add an attack | `Hypothesis`, `resource_state` / `received_state` / `chsh_state` in `model.py`, `_round_spec` in `protocol.py`, plus a fixture in `tests/test_detection.py` |
 | use a different noise model | build `ChannelParams` from `arbiter.noise.TrappedIonParams` (or your own model). Everything downstream is derived from it |
-| run on hardware | swap the `AerSimulator` in `protocol._run_qiskit` / `qrng.QRNG` for a hardware backend |
+| run on hardware | `examples/hardware_run.py`, see [Running on a real device](hardware-run.md); `qrng.QRNG` still simulates |
