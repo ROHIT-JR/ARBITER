@@ -51,6 +51,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 - `arbiter demo` and `arbiter demo --check` crashed on a fresh install because no ledger passphrase was set. The demo now stores its throwaway keys without one.
+- SQLite connections were never closed explicitly, so `arbiter demo --check` could not remove its temporary data on Windows.
 - The trapped-ion visibility counted T₁ relaxation, over-rotation and crosstalk twice. The `prototype` preset is now 0.981 instead of 0.968, and `conservative` is 0.802 instead of 0.750.
 - The Docker container stopped at startup because Compose passed no ledger passphrase, and its health check used a package that is not installed. Compose now asks for `ARBITER_KEY_PASSPHRASE`.
 - The calibration JSON Schema was missing from the wheel.
