@@ -113,6 +113,8 @@ class UnifiedDetector:
         self.protocol = protocol
         self.v_min = v_min if v_min is not None else self.params.visibility
         self.v_max = v_max if v_max is not None else self.params.visibility
+        if self.params.teleport_visibility is not None and self.v_min != self.v_max:
+            raise ValueError("a separately calibrated teleport_visibility cannot be combined with a v_min/v_max range")
         # Keep calibration reproducible without sharing mutable RNG state
         # between cache entries. ``None`` still chooses fresh entropy for each
         # detector instance, but an entry is fixed for the life of that

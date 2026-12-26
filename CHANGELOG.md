@@ -14,4 +14,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - Trapped-ion noise model (`arbiter.noise`) that maps hardware figures to channel parameters, with presets.
 - PKI quantum-risk scoring (`arbiter.pki_risk_scoring`): X.509 parsing, Shor resource estimates and Mosca's inequality.
 - FastAPI service, React dashboard, demo notebook, attack-sweep example.
+- Hardware runs (`arbiter.backends`, `examples/hardware_run.py`): deferred-measurement circuits (`qiskit-deferred` backend), an IBM Quantum adapter, raw-shot files and offline replay. No device run has been made yet.
+- `ChannelParams.teleport_visibility`, for links whose teleportation and CHSH rounds are calibrated separately.
 - CI (lint, tests on Python 3.10–3.13 and Windows, notebook execution, frontend build).
