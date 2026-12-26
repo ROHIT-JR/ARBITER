@@ -113,6 +113,20 @@ jobs:
       - name: Assert packaged dashboard assets are current
         run: git diff --exit-code -- src/arbiter/dashboard
 
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      ARBITER_KEY_PASSPHRASE: ci-only-passphrase
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - name: Check the API and dashboard respond
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/health
+          curl --fail --silent --show-error http://localhost:8000/ | grep -q "ARBITER Dashboard"
+      - if: failure()
+        run: docker compose logs
+
   frontend-test:
     runs-on: ubuntu-latest
     defaults:

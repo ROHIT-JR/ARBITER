@@ -39,11 +39,22 @@ jobs:
         run: |
           python -m build
 
+      - name: Check that the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          fi
+
       - name: Check with twine
         run: |
           twine check dist/*
 
+      # A manual run is a dry run: it builds and checks but publishes nothing.
       - name: Publish to PyPI (trusted publishing)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist/
@@ -54,14 +65,15 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         with:
           draft: false
-          prerelease: ${{ contains(github.ref, 'rc') || contains(github.ref, 'a') || contains(github.ref, 'b') }}
+          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'a') || contains(github.ref_name, 'b') }}
           body_path: .github/release_notes.md
           files: |
-            dist/arbiter-qds-*.tar.gz
+            dist/arbiter_qds-*.tar.gz
             dist/arbiter_qds-*.whl
 
   docker:
     name: Build & Push Docker Image
+    needs: build-and-publish
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -81,16 +93,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Extract version from tag
         id: meta
         run: |
-          VERSION=${GITHUB_REF#refs/tags/}
+          VERSION=${GITHUB_REF_NAME#v}
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
 
       - name: Build and push Docker image
@@ -98,8 +104,7 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ steps.meta.outputs.version }}
-            rohitjr/arbiter:${{ steps.meta.outputs.version }}
+          # Image names must be lowercase, so github.repository cannot be used here.
+          tags: ghcr.io/rohit-jr/arbiter:${{ startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.version || 'dry-run' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
