@@ -5,9 +5,8 @@
 [![Docs](https://github.com/ROHIT-JR/ARBITER/actions/workflows/docs.yml/badge.svg)](https://github.com/ROHIT-JR/ARBITER/actions/workflows/docs.yml)
 [![Core coverage](https://img.shields.io/badge/core%20coverage-%E2%89%A590%25-brightgreen)](https://github.com/ROHIT-JR/ARBITER/actions/workflows/ci.yml)
 [![PyPI: arbiter-qds](https://img.shields.io/pypi/v/arbiter-qds.svg)](https://pypi.org/project/arbiter-qds)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/ROHIT-JR/ARBITER/blob/main/LICENSE)
 ![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue.svg)
-[![Docker Hub](https://img.shields.io/badge/docker-hub-blue.svg)](https://hub.docker.com/r/rohitjr/arbiter)
 
 **Unified attack attribution for teleportation-based Quantum Digital Signatures.**
 
@@ -21,7 +20,7 @@ Built for **Smart India Hackathon 2026, Problem Statement 26141** (set by [Egree
 |---|---|---|
 | Decision rule | Four independent, hand-set thresholds | One level-α generalized likelihood-ratio test over all attacks (Neyman–Pearson) |
 | Output | accept / reject | accept / reject **plus** a maximum-likelihood attack attribution and strength estimate |
-| Sample size | Fixed | Anytime-valid sequential test: raises the alarm after ~6–16 rounds for full-strength attacks |
+| Sample size | Fixed | Anytime-valid sequential test: raises the alarm after ~6–18 rounds for full-strength attacks |
 | Channel check | Error rate only | CHSH Bell test (S < 2 means no entanglement survived) |
 | Where the likelihoods come from | Tuned constants | Density matrices, including an explicit teleportation map, cross-checked against Qiskit circuits |
 | Noise | Generic depolarizing | Trapped-ion error budget (MS gate, T₂ dephasing, heating, SPAM) → channel parameters |
@@ -40,6 +39,7 @@ python -c "import arbiter; print(arbiter.__version__)"
 ### Run with Docker
 
 ```bash
+export ARBITER_KEY_PASSPHRASE="choose-a-passphrase-and-keep-it"
 docker compose up
 # Visit http://localhost:8000
 ```
@@ -51,7 +51,7 @@ git clone https://github.com/ROHIT-JR/ARBITER.git
 cd ARBITER
 pip install -e ".[dev]"
 pytest
-python -m arbiter demo  # Run the demo
+arbiter demo  # Run the demo
 ```
 
 ## Documentation

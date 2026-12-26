@@ -17,7 +17,7 @@ Built for **Smart India Hackathon 2026, Problem Statement 26141** (set by [Egree
 |---|---|---|
 | Decision rule | Four independent, hand-set thresholds | One level-α generalized likelihood-ratio test over all attacks (Neyman–Pearson) |
 | Output | accept / reject | accept / reject **plus** a maximum-likelihood attack attribution and strength estimate |
-| Sample size | Fixed | Anytime-valid sequential test: raises the alarm after ~6–16 rounds for full-strength attacks |
+| Sample size | Fixed | Anytime-valid sequential test: raises the alarm after ~6–18 rounds for full-strength attacks |
 | Structured errors | Pooled error counts | Calibrated burst and periodogram tests over the ordered stream (no ML) |
 | Channel check | Error rate only | CHSH Bell test (S < 2 means no entanglement survived) |
 | Where the likelihoods come from | Tuned constants | Density matrices, including an explicit teleportation map, cross-checked against Qiskit circuits |
@@ -33,13 +33,13 @@ From `python examples/attack_sweep.py --sessions 200`: 1200 rounds per session, 
 
 | true ↓ / attributed → | legit | forgery | imperson. | replay | channel | alarm | attributed |
 |---|---|---|---|---|---|---|---|
-| legitimate | **0.99** | 0 | 0 | 0.01 | 0.01 | – | – |
-| forgery | 0 | **1.00** | 0 | 0 | 0 | 13 | 45 |
-| impersonation | 0 | 0 | **1.00** | 0 | 0 | 7 | 46 |
-| replay | 0 | 0 | 0 | **1.00** | 0 | 16 | 59 |
-| channel manipulation | 0 | 0 | 0 | 0 | **1.00** | 13 | 116 |
+| legitimate | **0.98** | 0.01 | 0 | 0.01 | 0 | – | – |
+| forgery | 0 | **1.00** | 0 | 0 | 0 | 13 | 41 |
+| impersonation | 0 | 0 | **1.00** | 0 | 0 | 6 | 42 |
+| replay | 0 | 0 | 0 | **1.00** | 0 | 18 | 56 |
+| channel manipulation | 0 | 0 | 0 | 0 | **1.00** | 13 | 122 |
 
-**Partial attacks:** the diagonal is 1.00 at θ = 0.3 and 0.81–0.92 at θ = 0.1. At θ = 0.1 only 10% of rounds are attacked, so these are deliberately weak attacks. The legitimate false-alarm rate stays at the 1–2% implied by α plus the CHSH flag.
+**Partial attacks:** the diagonal is 0.99–1.00 at θ = 0.3 and 0.78–0.95 at θ = 0.1. At θ = 0.1 only 10% of rounds are attacked, so these are deliberately weak attacks. The legitimate false-alarm rate stays at the 1–2% implied by α plus the CHSH flag.
 
 ## QDS protocol security bounds
 
@@ -53,9 +53,9 @@ The following table is generated with `python examples/security_bounds.py`.
 
 | trapped-ion preset | visibility | p_err | minimum L for ε = 10⁻¹⁰ |
 |---|---:|---:|---:|
-| state_of_the_art_2025 | 0.999187 | 0.000203 | 6,843 |
-| prototype | 0.994482 | 0.001379 | 6,908 |
-| conservative | 0.857638 | 0.035590 | 9,288 |
+| state_of_the_art_2025 | 0.999114 | 0.000222 | 6,844 |
+| prototype | 0.981223 | 0.004694 | 7,096 |
+| conservative | 0.802156 | 0.049461 | 10,617 |
 
 **The limits of what any detector could do:**
 
@@ -105,8 +105,9 @@ channel manipulation, and impersonation instead of merely raising an alarm.
 git clone https://github.com/ROHIT-JR/ARBITER && cd ARBITER
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest                                   # full suite, ~20 s
+pytest                                   # full suite, about 5 minutes
 python examples/attack_sweep.py          # the tables above
+export ARBITER_KEY_PASSPHRASE="choose-one-and-keep-it"   # encrypts the ledger signing keys
 uvicorn --factory arbiter.api.app:create_app --port 8000   # API; open http://127.0.0.1:8000/docs
 ```
 
@@ -138,7 +139,7 @@ arbiter demo --check  # deterministic, headless pre-flight
 arbiter demo          # opens http://127.0.0.1:8000/ with throwaway local data
 ```
 
-The launcher serves `frontend/dist` itself, uses no CDN resources, and enables
+The launcher serves the dashboard copy packaged in `src/arbiter/dashboard`, uses no CDN resources, and enables
 the ledger tamper controls only for its localhost demo process.  See
 [the timed demo script](docs/demo-script.md) for the five-minute walkthrough
 and recording fallback.
@@ -169,6 +170,8 @@ print(v.reasons)
 | `GET /security?epsilon=&visibility=` | finite-size QDS forgery, repudiation and robustness bounds plus minimum signature length |
 | `GET /compare?theta=&sessions=&seed=` | unified-vs-fixed confusion matrices, false alarms, detection and attribution rates |
 | `GET /ledger`, `/ledger/{i}`, `/ledger/verify` | inspect and verify the audit chain |
+| `POST /ledger/rotate` | rotate the ledger signing keys, with a transition signed by both epochs |
+| `POST /jobs`, `GET /jobs/{id}` | run long sessions and comparisons in the background |
 | `GET /noise/presets` | trapped-ion presets and the channel parameters they induce |
 | `POST /pki/assess`, `/pki/assess-key` | quantum-risk score for certificates (PEM) or single keys |
 | `POST /pki/scan` | opt-in, allowlisted scan of public TLS endpoint certificates |
@@ -176,6 +179,7 @@ print(v.reasons)
 Service configuration includes:
 
 - `ARBITER_DATA_DIR`: where the ledger keys, ledger and SQLite session store (`arbiter.db`) live. The default is `./.arbiter`.
+- `ARBITER_KEY_PASSPHRASE`: encrypts the ledger signing keys. The service will not start without it; see [SECURITY.md](SECURITY.md).
 - `ARBITER_NOISE_PRESET`: calibrates the legitimate channel from a trapped-ion preset (`state_of_the_art_2025`, `prototype` or `conservative`).
 - `ARBITER_PKI_SCAN=1` plus `ARBITER_PKI_SCAN_ALLOW=example.com,...`: enable the otherwise-disabled TLS scan endpoint for narrow hostname suffixes. It refuses non-public DNS answers; see [PKI scoring](docs/pki-risk-scoring.md).
 
@@ -224,23 +228,25 @@ tests/                per-attack fixtures, circuit/model agreement, false-alarm 
 - **Simulation only.** On Aer, the QRNG and the quantum channel are models. The circuits are hardware-ready, but nothing has been run on a device yet.
 - **"Optimal" means optimal relative to the model** in [docs/threat-model.md](docs/threat-model.md). That covers i.i.d. individual/collective attacks with a known legitimate visibility. Detector blinding, PNS, Trojan-horse and side-channel attacks are out of scope, and the threat model names them.
 - **Partial impersonation is indistinguishable from channel manipulation.** Both are depolarizing, and no detector could separate them with these observables. Impersonation is therefore modelled as all-or-nothing.
+- **Unknown-visibility mode is not usable yet.** Passing `v_min`/`v_max` makes the detector reject most honest sessions. Leave them unset and calibrate `v` instead.
+- **External ledger anchoring is a stub.** `audit_ledger/anchors.py` defines the interface, but it contacts no timestamp service and the ledger does not use it.
 - **The trapped-ion model is a twirled Pauli error budget.** It does not capture coherent or correlated errors. See [docs/ion-trap-noise-model.md](docs/ion-trap-noise-model.md).
 
 ## Roadmap
 
 | version | scope |
 |---|---|
-| **v0.1** (this) | QDS simulation (analytic + Qiskit), unified GLRT, sequential test, CHSH, freshness, bounds, dual-signed ledger, trapped-ion error budget, PKI risk scoring, API, dashboard, notebook, CI |
-| v0.2 | optimized CHSH-round measurements (close the efficiency gap), estimating the channel visibility per session as a nuisance parameter, ledger key rotation |
-| v0.3 | coherent and correlated trapped-ion errors, hybrid-certificate support in PKI scoring, robust tests against adaptive attacks |
+| **v0.1** (this) | QDS simulation (analytic + Qiskit), unified GLRT, sequential test, CHSH, freshness, bounds, dual-signed ledger, ledger key rotation, trapped-ion error budget, ε-security bounds, temporal tests, PKI risk scoring with hybrid certificates and CBOM export, API, dashboard, notebook, CI |
+| v0.2 | optimized CHSH-round measurements (close the efficiency gap), reliable per-session visibility estimation, three-party QDS in the detector and API, robust tests against adaptive attacks |
+| v0.3 | coherent and correlated trapped-ion errors, external ledger anchoring |
 | v1.0 | calibration against real trapped-ion hardware data (collaborators welcome), technical report |
 
 ## Contributing, security, presenting and citing
 
 - **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). We especially welcome anyone working on trapped-ion hardware who can check the noise model against real data.
 - **Team explainer:** [docs/explainer.md](docs/explainer.md) is the plain-language, judge-facing guide and self-test.
-- **Judge Q&A:** [docs/judge-qa.md](docs/judge-qa.md) covers 30+ anticipated questions (physics, stats, security, deployment, "is this real?").
-- **Pitch deck:** [docs/pitch/ARBITER_pitch.pptx](docs/pitch/ARBITER_pitch.pptx) — 12-slide, 5-minute presentation. See [docs/PITCH_DECK_OUTLINE.md](docs/PITCH_DECK_OUTLINE.md) for speaker notes.
+- **Judge Q&A:** [docs/judge-qa.md](docs/judge-qa.md) covers 22 anticipated questions (physics, stats, security, deployment, "is this real?").
+- **Pitch deck:** [docs/pitch/ARBITER_pitch.pptx](docs/pitch/ARBITER_pitch.pptx) — 12-slide presentation. See [docs/PITCH_DECK_OUTLINE.md](docs/PITCH_DECK_OUTLINE.md) for speaker notes.
 - **Security:** see [SECURITY.md](SECURITY.md) for how to report issues privately.
 - **Citing:** if you use ARBITER in research, please cite it using [CITATION.cff](CITATION.cff).
 

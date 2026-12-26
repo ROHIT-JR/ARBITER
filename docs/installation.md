@@ -27,8 +27,11 @@ arbiter --help
 ```bash
 git clone https://github.com/ROHIT-JR/ARBITER.git
 cd ARBITER
+export ARBITER_KEY_PASSPHRASE="choose-a-passphrase-and-keep-it"
 docker compose up
 ```
+
+The passphrase encrypts the ledger signing keys. The server will not start without it, and existing keys cannot be reopened with a different one.
 
 Access the dashboard at `http://localhost:8000`.
 
@@ -36,7 +39,7 @@ Access the dashboard at `http://localhost:8000`.
 
 ```bash
 docker build -t arbiter-qds:latest .
-docker run -p 8000:8000 -v arbiter-data:/data arbiter-qds:latest
+docker run -p 8000:8000 -v arbiter-data:/data -e ARBITER_KEY_PASSPHRASE arbiter-qds:latest
 ```
 
 ## Development Install
@@ -56,4 +59,4 @@ pytest
 
 - [Quick Start](quick-start.md) - Run your first simulation
 - [API Reference](api-reference.md) - Explore endpoints
-- [Contributing](../CONTRIBUTING.md) - Join the team
+- [Contributing](https://github.com/ROHIT-JR/ARBITER/blob/main/CONTRIBUTING.md) - Join the team
