@@ -1,13 +1,11 @@
 site_name: ARBITER
 site_description: Unified attack attribution for teleportation-based Quantum Digital Signatures
-site_url: https://arbiter-qds.org
+site_url: https://rohit-jr.github.io/ARBITER/
 repo_url: https://github.com/ROHIT-JR/ARBITER
 repo_name: ROHIT-JR/ARBITER
 
 theme:
   name: material
-  favicon: assets/icon.png
-  logo: assets/logo.png
   features:
     - navigation.instant
     - navigation.tracking
@@ -40,7 +38,6 @@ markdown_extensions:
   - admonition
 
 extra_javascript:
-  - https://polyfill.io/v3/polyfill.min.js?features=es6
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
 
 nav:

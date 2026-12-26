@@ -113,6 +113,20 @@ jobs:
       - name: Assert packaged dashboard assets are current
         run: git diff --exit-code -- src/arbiter/dashboard
 
+  docker:
+    runs-on: ubuntu-latest
+    env:
+      ARBITER_KEY_PASSPHRASE: ci-only-passphrase
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - name: Check the API and dashboard respond
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/health
+          curl --fail --silent --show-error http://localhost:8000/ | grep -q "ARBITER Dashboard"
+      - if: failure()
+        run: docker compose logs
+
   frontend-test:
     runs-on: ubuntu-latest
     defaults:
@@ -142,9 +156,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # After npm ci, so the browser matches the Playwright version in the lockfile.
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-      - run: npm ci
       - run: npm run build
       - name: Start backend
         env:

@@ -57,17 +57,13 @@ print(f"Storage visibility: {params.storage_visibility():.6f}")
 channel_params = params.channel_params()
 ```
 
-### Command-line interface
-
-```bash
-arbiter noise import path/to/calibration.json
-```
+There is no command-line importer yet; it is tracked in [issue #40](https://github.com/ROHIT-JR/ARBITER/issues/40).
 
 ## Example calibrations
 
-See `examples/calibrations/` for sample files:
-- `ionq_aria_inspired.json`: State-of-the-art 11-qubit system
-- `quantinuum_h_series_inspired.json`: 20-qubit system with per-pair measurements
+See `examples/calibrations/` for sample files. All of them are synthetic, not vendor data:
+- `ionq_aria_inspired.json`: 11-qubit system
+- `quantinuum_h_series_inspired.json`: 20-qubit system
 - `generic_trapped_ion_defaults.json`: Minimal required fields
 
 ## Data privacy

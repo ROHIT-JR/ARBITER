@@ -104,6 +104,27 @@ def test_wheel_installs_dashboard_resources_without_node(tmp_path):
     )
 
 
+def test_demo_check_starts_without_key_configuration(tmp_path):
+    """A fresh install has no ledger passphrase; the demo must still start.
+
+    Runs in a subprocess because create_app relaxes the key policy under pytest.
+    """
+    environment = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"ARBITER_KEY_PASSPHRASE", "ARBITER_ALLOW_PLAINTEXT_KEYS", "PYTEST_CURRENT_TEST"}
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", "import sys; from arbiter.cli import main; sys.exit(main(['demo', '--check']))"],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "PASSED  legitimate" in result.stdout
+
+
 def test_demo_check_uses_a_fresh_throwaway_data_directory(monkeypatch):
     observed = {}
 

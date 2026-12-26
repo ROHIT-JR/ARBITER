@@ -6,7 +6,7 @@ This one-page guide explains what ARBITER can do for your hardware team, what da
 
 ARBITER performs **unified attack attribution** for quantum digital signatures based on teleportation. It answers:
 
-- **Can your hardware run QDS?** By comparing measured noise levels against a threshold, ARBITER computes whether the quantum channel is strong enough to support unbreakable signatures.
+- **Can your hardware run QDS?** By comparing measured noise levels against a threshold, ARBITER computes whether the quantum channel is strong enough to meet a chosen security target in the stated model.
 - **How many rounds does an attacker need?** Given your hardware parameters, ARBITER calculates how many protocol rounds an attacker must forge to break the signature.
 - **What's your security margin?** ARBITER outputs the CHSH inequality violation S-value and security bounds.
 

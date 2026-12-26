@@ -87,12 +87,9 @@ class TrappedIonParams:
     def visibility_budget(self) -> dict[str, float]:
         """The factors whose product is the link's Werner visibility."""
         gate = 1 - (1 - self.two_qubit_gate_fidelity) * 4 / 3
-        gate *= self.ms_overrotation_factor()
         fid = (1 + math.exp(-2 * self.link_idle_seconds / self.t2_seconds)) / 2
         idle = (4 * fid - 1) / 3
-        idle *= self.amplitude_damping_factor()
         heating = 1 - self.heating_error_per_link * 4 / 3
-        heating *= self.crosstalk_factor()
         single = (1 - 2 * (1 - self.single_qubit_gate_fidelity)) ** self.single_qubit_gates_per_round
         spam = 1 - 2 * self.spam_error
         return {

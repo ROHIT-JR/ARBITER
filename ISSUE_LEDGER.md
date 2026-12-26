@@ -1,7 +1,7 @@
 # ARBITER Issue Delivery Ledger
 
-**Last Updated:** 2026-09-29
-**Remote Main SHA:** `e37e536c18472d6945865317b295eb6eee55b786`
+**Last Updated:** 2026-12-26
+**Remote Main SHA:** `0a3fdd0744b2c5fedf810c832ba51497f379a834`
 **TL Model:** Nemotron 3 Ultra
 **High-Risk Reviewer:** Nemotron 3 Ultra (separate agent instance)
 **Implementation Workers:** Muse Spark 1.3 (multi-file), MiMo-V2.6-Flash (bounded), Nemotron 3.5 Lightning (CI/test/docs)
@@ -9,38 +9,44 @@
 
 ---
 
-## Open Issues Inventory (18 issues)
+## Open Issues Inventory (15 issues)
 
-| # | Title | Priority | Status | Dependencies | Assigned Writer | Reviewer | Branch | PR |
-|---|-------|----------|--------|--------------|-----------------|----------|--------|----|
-| 15 | Run detector on real IBM Quantum hardware | finale | not_started | #10✓, #24(rec) | Muse Spark 1.3 | Nemotron 3 Ultra (security) | - | - |
-| 18 | Plain-language explainer for team | finale | not_started | None | Ling 3.0 Flash Fin | Human (2 team members) | - | - |
-| 19 | Update pitch deck + judge Q&A | finale | not_started | #11✓, #15(opt), #17✓, #18 | Ling 3.0 Flash Fin | Human (rehearsals) | - | - |
-| 21 | Three-party QDS: repudiation & transferability | science | not_started | #20✓ | Muse Spark 1.3 | Nemotron 3 Ultra (science) | - | - |
-| 22 | Compute ε-security bounds (P_forge, P_rep, P_rob) | science | not_started | #20✓, #21 | Muse Spark 1.3 | Nemotron 3 Ultra (science) | - | - |
-| 23 | Bell-fidelity rounds & optimized round mix | science | not_started | None | Muse Spark 1.3 | Nemotron 3 Ultra (science) | - | - |
-| 24 | Estimate channel visibility (nuisance parameter) | science | not_started | None | Muse Spark 1.3 | Nemotron 3 Ultra (statistics) | - | - |
-| 25 | Change-point e-detector for adaptive attacks | science | not_started | None, benefits from #24 | Muse Spark 1.3 | Nemotron 3 Ultra (statistics) | - | - |
-| 26 | POVM freshness test (P_con = 2b²) | science | not_started | None | Muse Spark 1.3 | Nemotron 3 Ultra (science) | - | - |
-| 27 | Temporal statistics layer (burst/spectral) | science | not_started | None, pairs with #25 | Muse Spark 1.3 | Nemotron 3 Ultra (statistics) | - | - |
-| 28 | Richer trapped-ion noise (T₁, over-rotation, crosstalk, Aer) | science | not_started | None | Muse Spark 1.3 | Nemotron 3 Ultra (science) | - | - |
-| 29 | Anchor audit ledger externally (OTS/RFC3161) | science | not_started | None, coord with #30✓ | Muse Spark 1.3 | Nemotron 3 Ultra (security) | - | - |
-| 31 | Frontend tests: Vitest + Playwright + a11y | production | not_started | #12✓, #13✓, #17✓ | MiMo-V2.6-Flash | Nemotron 3 Ultra (a11y) | - | - |
-| 33 | Packaging: Docker, PyPI, v0.1.0, MkDocs | production | not_started | #17✓, finale set | MiMo-V2.6-Flash | Nemotron 3 Ultra (release) | - | - |
-| 37 | PKI: CBOM export (CycloneDX 1.6) | post-sih | not_started | #35✓, #36✓ | MiMo-V2.6-Flash | Nemotron 3 Ultra (security) | - | - |
-| 38 | PKI: SSH keys & code-signing inventory | post-sih | not_started | #35✓, #34, #37 | MiMo-V2.6-Flash | Nemotron 3 Ultra (security) | - | - |
-| 39 | Technical report / arXiv preprint | post-sih | not_started | #11✓, #15, #20✓, #22, #23, #24 | Ling 3.0 Flash Fin | Human (faculty) | - | - |
-| 40 | Hardware-calibration import format | post-sih | not_started | #28, #22 | Ling 3.0 Flash Fin | Human (hardware team) | - | - |
-| 41 | Project board, milestones, good-first-issues | post-sih | not_started | None (admin) | Human/Admin | Human (admin) | - | - |
+Checked against GitHub issues, pull requests and the code on `main`. "Merged" here means code is on `main`; the issue itself is still open on GitHub.
+
+| # | Title | Priority | Status | Evidence | What is left |
+|---|-------|----------|--------|----------|--------------|
+| 15 | Run detector on real IBM Quantum hardware | finale | not_started | No hardware backend on `main` | Backend, cached device data, real run |
+| 18 | Plain-language explainer for team | finale | blocked_external | PR #49 merged | Review by two team members |
+| 21 | Three-party QDS: repudiation & transferability | science | partly merged | PR #61 merged (`multiparty.py`, tests) | New hypotheses in the detector, API and dashboard |
+| 22 | Compute ε-security bounds (P_forge, P_rep, P_rob) | science | merged | PR #65; `detection/security.py`, `GET /security`, README table | Confirm the criteria, then close |
+| 23 | Bell-fidelity rounds & optimized round mix | science | ready_for_review | PR #82 open | Review and merge; it also changes the default round mix and README numbers |
+| 25 | Change-point e-detector for adaptive attacks | science | active | Branch `issue-25-change-point`, one commit, no PR | Open a PR, evaluation sweep, docs |
+| 26 | POVM freshness test (P_con = 2b²) | science | not_started | Nothing on `main` | Everything |
+| 27 | Temporal statistics layer (burst/spectral) | science | merged | PR #64; `detection/temporal.py`, dashboard panel | Confirm the criteria, then close |
+| 28 | Richer trapped-ion noise (T₁, over-rotation, crosstalk, Aer) | science | partly merged | Parameters in `noise/trapped_ion.py` | Kraus-level model, untwirled mode, Aer noise model, comparison table |
+| 29 | Anchor audit ledger externally (OTS/RFC3161) | science | partly merged | `audit_ledger/anchors.py` | The anchor classes are stubs and the ledger does not call them; real submission, verification and fixtures |
+| 33 | Packaging: Docker, PyPI, v0.1.0, MkDocs | production | active | Dockerfile, release and docs workflows on `main` | PyPI trusted publisher, GitHub Pages, tag, release date |
+| 38 | PKI: SSH keys & code-signing inventory | post-sih | partly merged | PR #60 merged (JSON metadata registry) | SSH key parsing, host-key scan, code-signature extraction, one inventory command |
+| 39 | Technical report / arXiv preprint | post-sih | not_started | No `paper/` directory | Everything; needs #15 and #23 |
+| 40 | Hardware-calibration import format | post-sih | partly merged | Schema, importer, samples and guide on `main` | `arbiter noise import` command, performance summary, team review of the guide |
+| 41 | Project board, milestones, good-first-issues | post-sih | partly merged | PR #63 merged; five milestones exist | No open issue has a milestone or assignee; no `good first issue` labels |
+
+### Defect without its own issue
+
+| Defect | Status | Evidence |
+|--------|--------|----------|
+| Unknown-visibility mode (`v_min`/`v_max`) rejects most honest sessions | **release blocker for v0.1.0** | Wrong chsh11 sign in `_legit_cell_probabilities` (`qds_simulation/model.py`). Hidden by three strict xfails in `tests/test_visibility.py`. #24 was closed with this open. PR #82 contains a fix |
 
 ---
 
-## Closed Issues (Baseline)
-- #10, #11, #12, #13, #14, #16, #17, #20, #30, #32, #34, #35, #36
+## Closed Issues
+- #10, #11, #12, #13, #14, #16, #17, #19, #20, #24, #30, #31, #32, #34, #35, #36, #37
 
 ---
 
 ## Execution Waves (Per Playbook)
+
+> Original plan from 2026-09-29, kept for reference. The inventory above is current.
 
 ### Wave 0 — Research/Scaffolding (Parallel, Read-Only)
 | Issue | Start | Writer | Required Output Before PR |
@@ -118,6 +124,8 @@ After each merge, rebase downstream branches:
 ---
 
 ## Per-Issue Acceptance Criteria Summary
+
+> The boxes were never ticked as work merged, so an empty box does not mean the work is missing. Use the inventory above for status.
 
 ### #15 — Hardware Backend
 - [ ] Deferred-measurement circuit matches density-matrix model on Aer (|z| < 4.5)
@@ -279,16 +287,18 @@ Closes #<ISSUE>  <!-- or Tracks #<ISSUE> for external gates -->
 - `ready_for_review` — PR opened, awaiting independent review
 - `blocked_external` — Code complete but waiting for human/external evidence
 - `blocked_decision` — Waiting for TL/human decision on approach
+- `partly merged` — Some of the scope is on `main`; the rest is listed in the inventory
 - `merged` — PR merged by non-author integrator after green CI + review
 
 ---
 
 ## Next Actions
 
-1. **Immediate:** Begin Wave 0 research tasks for #21, #24, #31, #37, #39, #23/#26/#28
-2. **Wave 1 Launch:** Once Wave 0 outputs ready, launch #31, #24, #21 as first triad
-3. **TL Actions:** Monitor CI, enforce file ownership, assign independent reviewers, report status
+1. **Release blocker:** fix the unknown-visibility false alarms, through PR #82 or a smaller separate fix.
+2. **Release (#33):** set up the PyPI trusted publisher and GitHub Pages, then tag v0.1.0.
+3. **Housekeeping:** confirm #22 and #27 against their criteria and close them; assign milestones (#41).
+4. **Next science work:** open a PR for #25, and prepare the first hardware run (#15).
 
 ---
 
-*This ledger is the single source of truth for issue tracking. Update after every significant event (branch created, PR opened, review completed, CI result, merge).*
+*Update this ledger after every significant event (branch created, PR opened, review completed, CI result, merge).*

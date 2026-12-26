@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   arbiter-api:
     build:
@@ -10,11 +8,12 @@ services:
       - "8000:8000"
     environment:
       - ARBITER_DATA_DIR=/data
-      - PORT=8000
+      # Encrypts the ledger signing keys. Keep it: the keys cannot be reopened without it.
+      - ARBITER_KEY_PASSPHRASE=${ARBITER_KEY_PASSPHRASE:?set ARBITER_KEY_PASSPHRASE to a passphrase you will keep}
     volumes:
       - arbiter-data:/data
     healthcheck:
-      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2)"]
       interval: 30s
       timeout: 5s
       retries: 3

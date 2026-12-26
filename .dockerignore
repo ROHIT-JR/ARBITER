@@ -44,6 +44,8 @@ venv/
 # Node (but keep frontend/dist)
 frontend/node_modules/
 frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
 
 # Project files
 .claude/
@@ -57,3 +59,6 @@ ISSUE_LEDGER.md
 .dockerignore
 Dockerfile
 docker-compose.yml
+
+# pyproject.toml reads README.md for the package description
+!README.md

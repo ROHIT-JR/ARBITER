@@ -1,6 +1,8 @@
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
+import pytest
+
 from arbiter.detection import NonceRegistry
 from arbiter.pipeline import Arbiter
 from arbiter.qds_simulation import Hypothesis, SessionConfig, simulate_session
@@ -88,3 +90,12 @@ def test_existing_sqlite_sessions_migrate_to_prf_protocol(tmp_path):
     assert restored is not None
     assert restored.protocol == "prf"
     assert restored.digest() == transcript.digest()
+
+
+def test_connections_are_closed_after_each_operation(tmp_path):
+    """Windows cannot delete the demo's temporary database while it is open."""
+    storage = SQLiteStorage(tmp_path / "arbiter.db")
+    with storage._connect() as connection:
+        connection.execute("SELECT 1")
+    with pytest.raises(sqlite3.ProgrammingError):
+        connection.execute("SELECT 1")

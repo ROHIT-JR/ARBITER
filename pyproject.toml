@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,8 @@ name = "arbiter-qds"
 version = "0.1.0"
 description = "Unified, Neyman-Pearson attack attribution for teleportation-based quantum digital signatures"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Team F0rg3d (SIH26-A0H-T043)" }]
 keywords = ["quantum", "digital-signatures", "qds", "qiskit", "hypothesis-testing", "post-quantum"]
@@ -34,7 +35,7 @@ api = []
 sdp = ["cvxpy>=1.4"]
 pki = ["cryptography>=42"]
 notebooks = ["jupyter>=1", "matplotlib>=3.8", "pandas>=2"]
-dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "ruff>=0.6", "nbclient>=0.10", "nbformat>=5.10", "ipykernel>=6", "matplotlib>=3.8", "pandas>=2", "arbiter-qds[api,sdp,pki]"]
+dev = ["setuptools>=77", "pytest>=8", "pytest-cov>=5", "hypothesis>=6", "ruff>=0.6", "nbclient>=0.10", "nbformat>=5.10", "ipykernel>=6", "matplotlib>=3.8", "pandas>=2", "arbiter-qds[api,sdp,pki]"]
 
 [project.urls]
 Repository = "https://github.com/ROHIT-JR/ARBITER"
@@ -46,7 +47,7 @@ arbiter = "arbiter.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-arbiter = ["demo_scenarios.json", "dashboard/*.html", "dashboard/assets/*"]
+arbiter = ["demo_scenarios.json", "dashboard/*.html", "dashboard/assets/*", "noise/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

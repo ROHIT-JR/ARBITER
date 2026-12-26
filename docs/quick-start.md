@@ -15,7 +15,8 @@ arbiter demo
 ## 3. Run the API Server
 
 ```bash
-uvicorn arbiter.api.server:app --reload
+export ARBITER_KEY_PASSPHRASE="choose-a-passphrase-and-keep-it"
+uvicorn arbiter.api.server:app
 ```
 
 Open your browser to `http://localhost:8000`:
@@ -26,6 +27,7 @@ Open your browser to `http://localhost:8000`:
 ## 4. Docker Deployment
 
 ```bash
+export ARBITER_KEY_PASSPHRASE="choose-a-passphrase-and-keep-it"
 docker compose up
 ```
 
@@ -34,29 +36,28 @@ Visit `http://localhost:8000` for the interactive dashboard.
 ## 5. Python API
 
 ```python
-from arbiter.qds_simulation import simulate_session, SessionConfig, Hypothesis
 from arbiter.noise import PRESETS
 from arbiter.pipeline import Arbiter
+from arbiter.qds_simulation import Hypothesis, SessionConfig, simulate_session
 
-config = SessionConfig(rounds=100, visibility=0.92, hypothesis=Hypothesis.LEGITIMATE)
+params = PRESETS["prototype"].channel_params()
+config = SessionConfig(n_rounds=1200, params=params)
+transcript = simulate_session(Hypothesis.REPLAY, theta=1.0, config=config, seed=7)
 
-noise = PRESETS["trapped_ion_2024"]
-result = simulate_session(config, noise=noise)
+verdict = Arbiter(params).verify(transcript)
 
-detector = Arbiter()
-verdict = detector.detect(result.transcript)
-
-print(f"Verdict: {verdict.decision}")
-print(f"Attack: {verdict.attack_type}")
-print(f"Confidence: {verdict.confidence:.3f}")
+print(f"Decision: {verdict.decision}")
+print(f"Attribution: {verdict.attribution.value}")
+print(verdict.reasons)
 ```
 
 ## 6. Run Tests
 
 ```bash
-pip install "arbiter-qds[dev]"
-pytest
-pytest --cov=arbiter
+git clone https://github.com/ROHIT-JR/ARBITER.git && cd ARBITER
+pip install -e ".[dev]"
+pytest                 # full suite, about 5 minutes
+pytest -m "not slow"   # skips the statistical and circuit tests
 ```
 
 ## Next Steps
