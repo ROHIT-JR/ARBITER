@@ -59,10 +59,17 @@ def _pki_scan(args: argparse.Namespace) -> int:
 
 @contextmanager
 def _demo_environment(data_dir: Path) -> Iterator[None]:
-    """Temporarily enable the narrowly scoped, local-only demo capabilities."""
-    previous = {key: os.environ.get(key) for key in ("ARBITER_DATA_DIR", "ARBITER_DEMO_MODE")}
+    """Temporarily enable the narrowly scoped, local-only demo capabilities.
+
+    Demo ledger keys sign throwaway data, so without a passphrase they are
+    stored in plaintext rather than refusing to start.
+    """
+    names = ("ARBITER_DATA_DIR", "ARBITER_DEMO_MODE", "ARBITER_ALLOW_PLAINTEXT_KEYS")
+    previous = {key: os.environ.get(key) for key in names}
     os.environ["ARBITER_DATA_DIR"] = str(data_dir)
     os.environ["ARBITER_DEMO_MODE"] = "1"
+    if not os.environ.get("ARBITER_KEY_PASSPHRASE"):
+        os.environ["ARBITER_ALLOW_PLAINTEXT_KEYS"] = "1"
     try:
         yield
     finally:
